@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8fafc">
+  <meta name="description" content="TechCart — discover better technology.">
+  <title>TechCart | Discover Better Technology</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a href="#" class="brand" aria-label="TechCart home">
+      <span class="brand-icon">T</span><span>Tech<span class="brand-blue">Cart</span></span>
+    </a>
+    <button class="mobile-menu-button" id="mobile-menu-button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <nav class="main-nav" id="main-nav">
+      <a href="#" class="active">Home</a>
+      <a href="#products">Shop</a>
+      <a href="#account">My Account</a>
+      <a href="#cart">Cart <span id="cart-count" class="cart-badge">0</span></a>
+    </nav>
+    <a href="#products" class="nav-button">Explore Products <span>↗</span></a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-content">
+        <span class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT TECH EXPERIENCE</span>
+        <h1>Technology that moves you <span>forward.</span></h1>
+        <p>Discover the latest gadgets, smart devices and everyday essentials. Everything you need, all in one place.</p>
+        <div class="hero-actions">
+          <a href="#products" class="button button-primary">Explore Collection <span>→</span></a>
+          <a href="#account" class="button button-secondary">Join TechCart</a>
+        </div>
+        <div class="hero-trust">
+          <span>✓ Quality products</span><span>✓ Easy ordering</span><span>✓ Secure account</span>
+        </div>
+      </div>
+      <div class="hero-art" aria-label="Technology product illustrations">
+        <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+        <div class="hero-product hero-laptop"><span>▰</span><small>WORK SMARTER</small></div>
+        <div class="hero-product hero-headphones">♫</div>
+        <div class="hero-product hero-watch">◷</div>
+        <div class="hero-center"><span>TECHCART</span><strong>FUTURE<br>READY.</strong><small>Discover more</small></div>
+        <div class="floating-dot dot-one"></div><div class="floating-dot dot-two"></div>
+      </div>
+    </section>
+
+    <section class="benefit-strip" aria-label="Shopping benefits">
+      <div class="benefit"><span class="benefit-icon">✦</span><div><strong>Latest Technology</strong><small>Discover new gadgets</small></div></div>
+      <div class="benefit"><span class="benefit-icon">↗</span><div><strong>Simple Shopping</strong><small>Easy online experience</small></div></div>
+      <div class="benefit"><span class="benefit-icon">◎</span><div><strong>Customer Accounts</strong><small>Track your orders</small></div></div>
+    </section>
+
+    <div class="page-content">
+      <section id="products" class="section products-section">
+        <div class="section-heading">
+          <div><span class="section-kicker">OUR COLLECTION</span><h2>Explore our products<span>.</span></h2><p>Find the right technology for your everyday life.</p></div>
+          <span class="collection-tag">TECHCART COLLECTION</span>
+        </div>
+        <div class="product-toolbar">
+          <label class="search-box"><span>⌕</span><input id="product-search" type="search" placeholder="Search products..." aria-label="Search products"></label>
+          <label class="sort-box"><span>Sort by</span><select id="product-sort" aria-label="Sort products"><option value="featured">Featured</option><option value="price-low">Price: Low to high</option><option value="price-high">Price: High to low</option><option value="name">Name: A to Z</option></select></label>
+        </div>
+        <div id="product-list" class="product-container" aria-live="polite">
+          <div class="loading-state">Loading products...</div>
+        </div>
+      </section>
+
+      <section id="account" class="account-section">
+        <div class="account-intro">
+          <span class="section-kicker">YOUR TECHCART</span>
+          <h2>Your account.<br><span>Your shopping.</span></h2>
+          <p>Create an account or sign in to place orders and view your purchase history.</p>
+          <div class="account-decoration">◎</div>
+        </div>
+        <div class="account-panel">
+          <p id="customer-status" class="customer-status" role="status">Not logged in</p>
+          <div class="account-forms">
+            <form class="account-form" id="register-form">
+              <h3>Create account</h3><p>New to TechCart? Join us.</p>
+              <label for="register-name">Full name</label><input id="register-name" type="text" placeholder="Your full name" autocomplete="name" required minlength="2">
+              <label for="register-email">Email address</label><input id="register-email" type="email" placeholder="you@example.com" autocomplete="email" required>
+              <label for="register-password">Password</label><input id="register-password" type="password" placeholder="Create password" autocomplete="new-password" required minlength="6">
+              <button class="button button-primary form-submit" type="submit">Create Account <span>→</span></button>
+            </form>
+            <div class="account-divider"></div>
+            <form class="account-form" id="login-form">
+              <h3>Welcome back</h3><p>Sign in to your account.</p>
+              <label for="login-email">Email address</label><input id="login-email" type="email" placeholder="you@example.com" autocomplete="email" required>
+              <label for="login-password">Password</label><input id="login-password" type="password" placeholder="Your password" autocomplete="current-password" required>
+              <button class="button button-primary form-submit" type="submit">Sign In <span>→</span></button>
+              <div class="account-utility">
+                <button type="button" class="text-button" id="logout-button">Logout</button>
+                <button type="button" class="text-button" id="orders-button">View My Orders</button>
+              </div>
+            </form>
+          </div>
+          <p id="account-message" class="inline-message" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section id="orders" class="section orders-section hidden">
+        <div class="section-heading"><div><span class="section-kicker">PURCHASE HISTORY</span><h2>Your orders<span>.</span></h2><p>Review your previous TechCart orders.</p></div></div>
+        <div id="order-history" class="orders-list"></div>
+      </section>
+
+      <section id="cart" class="section shopping-section">
+        <div class="section-heading">
+          <div><span class="section-kicker">YOUR SELECTION</span><h2>Shopping cart<span>.</span></h2><p>Review your selected products before ordering.</p></div>
+          <span class="cart-heading-icon">🛒</span>
+        </div>
+        <div class="cart-panel">
+          <div id="cart-items" class="cart-items"><div class="empty-cart"><span>🛍️</span><strong>Your cart is empty</strong><small>Explore our collection and add something you love.</small><a href="#products" class="text-link">Continue shopping →</a></div></div>
+          <aside class="cart-summary">
+            <span class="summary-label">ORDER SUMMARY</span>
+            <div class="summary-line"><span>Subtotal</span><strong>₹<span id="cart-subtotal">0</span></strong></div>
+            <div class="summary-line"><span>Delivery</span><strong class="free-delivery">Free</strong></div>
+            <div class="summary-total"><span>Order total</span><strong>₹<span id="cart-total">0</span></strong></div>
+            <button type="button" class="button button-primary checkout-button" id="place-order-button">Place Your Order <span>→</span></button>
+            <small class="secure-note">Please login before placing an order.</small>
+          </aside>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-main">
+      <div><a href="#" class="brand footer-brand"><span class="brand-icon">T</span><span>Tech<span class="brand-blue">Cart</span></span></a><p>Making technology shopping simple.</p></div>
+      <div class="footer-links"><a href="#products">Shop</a><a href="#account">My Account</a><a href="#cart">Shopping Cart</a></div>
+    </div>
+    <div class="footer-bottom"><small>© 2026 TechCart. Learning project.</small><small>Discover better technology.</small></div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="script.js"></script>
+</body>
+</html>
