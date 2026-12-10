@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f8fafc">
   <meta name="description" content="TechCart — discover better technology.">
-  <title>TechCart | Discover Better Technology</title>
+  <title>TechCart | Discover better Technology</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -21,6 +21,7 @@
       <a href="#" class="active">Home</a>
       <a href="#products">Shop</a>
       <a href="#account">My Account</a>
+      <a href="#admin-dashboard" id="admin-dashboard-link" hidden>Admin Dashboard</a>
       <a href="#cart">Cart <span id="cart-count" class="cart-badge">0</span></a>
     </nav>
     <a href="#products" class="nav-button">Explore Products <span>↗</span></a>
@@ -107,6 +108,47 @@
       <section id="orders" class="section orders-section hidden">
         <div class="section-heading"><div><span class="section-kicker">PURCHASE HISTORY</span><h2>Your orders<span>.</span></h2><p>Review your previous TechCart orders.</p></div></div>
         <div id="order-history" class="orders-list"></div>
+      </section>
+
+      <section id="admin-dashboard" class="section hidden">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">STORE MANAGEMENT</span>
+            <h2>Admin Dashboard<span>.</span></h2>
+            <p>Monitor TechCart orders and sales.</p>
+          </div>
+          <button type="button" class="button button-primary" id="admin-refresh-button">
+            Refresh Dashboard
+          </button>
+        </div>
+
+        <div id="admin-dashboard-message" class="inline-message" role="status" aria-live="polite"></div>
+
+        <div class="admin-stats-grid">
+          <article class="admin-stat-card">
+            <span>Total Orders</span>
+            <strong id="admin-total-orders">—</strong>
+          </article>
+          <article class="admin-stat-card">
+            <span>Total Revenue</span>
+            <strong id="admin-total-revenue">—</strong>
+          </article>
+          <article class="admin-stat-card">
+            <span>Customers with Orders</span>
+            <strong id="admin-total-customers">—</strong>
+          </article>
+          <article class="admin-stat-card">
+            <span>Pending Orders</span>
+            <strong id="admin-pending-orders">—</strong>
+          </article>
+        </div>
+
+        <div class="admin-orders-panel">
+          <h3>Customer Orders</h3>
+          <div id="admin-orders-list">
+            <p>Sign in as an administrator to view orders.</p>
+          </div>
+        </div>
       </section>
 
       <section id="cart" class="section shopping-section">

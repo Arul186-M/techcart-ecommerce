@@ -1,4 +1,4 @@
-
+const fs = require("fs");
 const express = require("express");
 const cors = require("cors");
 const mysql = require("mysql2");
@@ -18,6 +18,13 @@ const db = mysql.createPool({
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
+
+    ssl: process.env.DB_SSL === "true"
+        ? {
+            ca: fs.readFileSync("/app/certs/global-bundle.pem")
+        }
+        : undefined,
+
     waitForConnections: true,
     connectionLimit: 10
 });
@@ -139,22 +146,24 @@ app.post("/api/login", async (req, res) => {
         }
 
         const token = jwt.sign(
-            {
-                id: user.id,
-                email: user.email
-            },
-            process.env.JWT_SECRET,
-            { expiresIn: "1h" }
-        );
+    {
+        id: user.id,
+        email: user.email,
+        role: user.role || "customer"
+    },
+    process.env.JWT_SECRET,
+    { expiresIn: "1h" }
+);
 
         res.json({
             message: "Login successful",
             token: token,
             user: {
-                id: user.id,
-                name: user.name,
-                email: user.email
-            }
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role || "customer"
+}
         });
 
     } catch (error) {
@@ -164,6 +173,7 @@ app.post("/api/login", async (req, res) => {
         });
     }
 });
+// Place a customer order
 // JWT authentication middleware
 function authenticateToken(req, res, next) {
     const authHeader = req.headers["authorization"];
@@ -187,6 +197,17 @@ function authenticateToken(req, res, next) {
     });
 }
 
+// Admin authorization middleware
+function requireAdmin(req, res, next) {
+    if (!req.user || req.user.role !== "admin") {
+        return res.status(403).json({
+            message: "Access denied. Admin privileges required."
+        });
+    }
+
+    next();
+}
+
 // Place a customer order
 app.post("/api/orders", authenticateToken, async (req, res) => {
     const { items } = req.body;
@@ -204,17 +225,30 @@ app.post("/api/orders", authenticateToken, async (req, res) => {
 
         let totalAmount = 0;
         const orderItems = [];
+        const combinedItems = new Map();
 
         for (const item of items) {
+            const productId = Number(item.product_id);
             const quantity = Number(item.quantity);
+
+            if (!Number.isInteger(productId) || productId < 1) {
+                throw new Error("Invalid product ID");
+            }
 
             if (!Number.isInteger(quantity) || quantity < 1) {
                 throw new Error("Invalid product quantity");
             }
 
+            combinedItems.set(
+                productId,
+                (combinedItems.get(productId) || 0) + quantity
+            );
+        }
+
+        for (const [productId, quantity] of combinedItems) {
             const [products] = await connection.query(
                 "SELECT id, price, stock FROM products WHERE id = ? FOR UPDATE",
-                [item.product_id]
+                [productId]
             );
 
             if (products.length === 0) {
@@ -269,8 +303,19 @@ app.post("/api/orders", authenticateToken, async (req, res) => {
 
         console.error("Order error:", error.message);
 
-        res.status(400).json({
-            message: error.message
+        const clientErrors = [
+            "Invalid product ID",
+            "Invalid product quantity",
+            "Product not found",
+            "Insufficient product stock"
+        ];
+
+        const statusCode = clientErrors.includes(error.message) ? 400 : 500;
+
+        res.status(statusCode).json({
+            message: statusCode === 500
+                ? "Unable to place order due to a server error."
+                : error.message
         });
 
     } finally {
@@ -301,6 +346,59 @@ app.get("/api/orders", authenticateToken, async (req, res) => {
 });
 const PORT = process.env.PORT || 5000;
 
+// Admin: Get all customer orders
+app.get(
+    "/api/admin/orders",
+    authenticateToken,
+    requireAdmin,
+    async (req, res) => {
+        try {
+            const [orders] = await db.promise().query(`
+                SELECT
+                    o.id AS order_id,
+                    o.user_id,
+                    u.name AS customer_name,
+                    u.email AS customer_email,
+                    o.total_amount,
+                    o.status,
+                    o.created_at
+                FROM orders o
+                JOIN users u ON o.user_id = u.id
+                ORDER BY o.created_at DESC
+            `);
+
+            for (const order of orders) {
+                const [items] = await db.promise().query(
+                    `
+                    SELECT
+                        p.name AS product_name,
+                        oi.quantity,
+                        oi.price
+                    FROM order_items oi
+                    JOIN products p ON oi.product_id = p.id
+                    WHERE oi.order_id = ?
+                    `,
+                    [order.order_id]
+                );
+
+                order.items = items;
+            }
+
+            res.json({
+                message: "Orders retrieved successfully",
+                total_orders: orders.length,
+                orders: orders
+            });
+
+        } catch (error) {
+            console.error("Admin orders error:", error);
+
+            res.status(500).json({
+                message: "Unable to retrieve customer orders"
+            });
+        }
+    }
+);
 app.listen(PORT, () => {
     console.log(`TechCart API running on port ${PORT}`);
 });

@@ -1,0 +1,7 @@
+.git
+.gitignore
+.DS_Store
+*.admin-backup-*
+*.before-*
+*.bak
+*.backup*

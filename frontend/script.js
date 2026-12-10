@@ -1,11 +1,12 @@
 /* TechCart frontend
    Preserves the existing backend endpoints and JWT Bearer-token structure.
 */
-const API_URL = "http://localhost:5000/api";
+const API_URL = "/api";
 
 let products = [];
 let cart = [];
 let authToken = localStorage.getItem("techcartToken");
+let currentUser = null;
 let toastTimer;
 
 const $ = (id) => document.getElementById(id);
@@ -106,13 +107,18 @@ function displayProducts() {
     const stock = Math.max(0, Number(product.stock) || 0);
     const safeName = escapeHTML(product.name || "Product");
     const description = escapeHTML(product.description || "Explore this product from our collection.");
+    const imageUrl = typeof product.image_url === "string" &&
+      /^\/images\/[a-zA-Z0-9._-]+$/.test(product.image_url)
+        ? product.image_url
+        : "";
     const inCart = cart.find(item => item.product_id === id)?.quantity || 0;
     const available = Math.max(0, stock - inCart);
     return `
       <article class="product-card">
         <div class="product-visual">
           <span class="product-label">${stock > 0 ? "TECHCART PICK" : "OUT OF STOCK"}</span>
-          <span class="product-emoji" aria-hidden="true">${getProductEmoji(product.name)}</span>
+          ${imageUrl ? `<img class="product-image" src="${escapeHTML(imageUrl)}" alt="${safeName}" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false">` : ""}
+          <span class="product-image-fallback" ${imageUrl ? "hidden" : ""}>Image unavailable</span>
         </div>
         <div class="product-details">
           <h3>${safeName}</h3>
@@ -264,7 +270,11 @@ async function loginCustomer(event) {
     if (!result.token) throw new Error("Login response did not include an authentication token.");
     authToken = result.token;
     localStorage.setItem("techcartToken", authToken);
-    updateCustomerStatus(result.user?.name || email);
+    currentUser = result.user || null;
+    localStorage.setItem("techcartUser", JSON.stringify(currentUser));
+    updateCustomerStatus(currentUser?.name || email);
+    updateAdminAccess(currentUser);
+    if (currentUser?.role === "admin") loadAdminDashboard(false);
     setAccountMessage("You are now signed in.", "success");
     $("login-form").reset();
     showToast("Login successful.");
@@ -288,8 +298,11 @@ function updateCustomerStatus(name) {
 
 function logoutCustomer() {
   localStorage.removeItem("techcartToken");
+  localStorage.removeItem("techcartUser");
   authToken = null;
+  currentUser = null;
   updateCustomerStatus();
+  updateAdminAccess(null);
   setAccountMessage("You have been logged out.", "success");
   showToast("Logged out successfully.");
 }
@@ -359,10 +372,105 @@ async function loadOrderHistory(scroll = true) {
   }
 }
 
+
+function updateAdminAccess(user) {
+  const isAdmin = user?.role === "admin";
+  $("admin-dashboard-link").hidden = !isAdmin;
+  $("admin-dashboard").classList.toggle("hidden", !isAdmin);
+}
+
+async function loadAdminDashboard(showLoading = true) {
+  const message = $("admin-dashboard-message");
+  const container = $("admin-orders-list");
+  const button = $("admin-refresh-button");
+
+  if (!authToken || currentUser?.role !== "admin") {
+    message.textContent = "Please sign in with an administrator account.";
+    container.innerHTML = "<p>Administrator access is required.</p>";
+    return;
+  }
+
+  if (showLoading) setButtonLoading(button, true, "Refreshing...");
+  message.textContent = "Loading dashboard...";
+
+  try {
+    const result = await apiRequest("/admin/orders", { auth: true });
+    const orders = Array.isArray(result.orders) ? result.orders : [];
+
+    const revenue = orders.reduce(
+      (sum, order) => sum + Number(order.total_amount || 0), 0
+    );
+    const customers = new Set(
+      orders.map(order => order.customer_email).filter(Boolean)
+    );
+    const pending = orders.filter(
+      order => String(order.status || "").toLowerCase() === "pending"
+    ).length;
+
+    $("admin-total-orders").textContent = currency(orders.length);
+    $("admin-total-revenue").textContent = `₹${currency(revenue)}`;
+    $("admin-total-customers").textContent = currency(customers.size);
+    $("admin-pending-orders").textContent = currency(pending);
+
+    if (!orders.length) {
+      container.innerHTML = '<p class="admin-empty">No customer orders have been placed yet.</p>';
+    } else {
+      container.innerHTML = orders.map(order => {
+        const items = Array.isArray(order.items) ? order.items : [];
+        const itemHTML = items.map(item => `
+          <li>${escapeHTML(item.product_name || "Product")}
+          × ${currency(item.quantity)} — ₹${currency(item.price)}</li>
+        `).join("");
+
+        const date = order.created_at
+          ? new Date(order.created_at).toLocaleString("en-IN")
+          : "Date unavailable";
+
+        return `
+          <article class="admin-order-card">
+            <div class="admin-order-header">
+              <strong>Order #${escapeHTML(order.order_id)}</strong>
+              <span class="admin-order-status">${escapeHTML(order.status || "Unknown")}</span>
+            </div>
+            <p><strong>Customer:</strong> ${escapeHTML(order.customer_name || "Unknown")}</p>
+            <p><strong>Email:</strong> ${escapeHTML(order.customer_email || "Unavailable")}</p>
+            <p><strong>Date:</strong> ${escapeHTML(date)}</p>
+            <p><strong>Amount:</strong> ₹${currency(order.total_amount)}</p>
+            <p><strong>Products:</strong></p>
+            <ul>${itemHTML || "<li>No item details available.</li>"}</ul>
+          </article>
+        `;
+      }).join("");
+    }
+
+    message.textContent = `Dashboard updated. ${orders.length} order(s) found.`;
+  } catch (error) {
+    message.textContent = error.message || "Unable to load admin dashboard.";
+    container.innerHTML = '<p class="admin-empty">Unable to retrieve customer orders.</p>';
+
+    if (error.status === 403) {
+      message.textContent = "Access denied. Administrator privileges are required.";
+    } else if (error.status === 401) {
+      message.textContent = "Your session has expired. Please sign in again.";
+    }
+  } finally {
+    if (showLoading) setButtonLoading(button, false);
+  }
+}
+
 function initializeSession() {
-  // A stored JWT proves a token is present, but the existing API has no
-  // profile endpoint to validate it or retrieve the customer name on refresh.
-  updateCustomerStatus();
+  try {
+    currentUser = JSON.parse(localStorage.getItem("techcartUser") || "null");
+  } catch {
+    currentUser = null;
+  }
+
+  updateCustomerStatus(currentUser?.name);
+  updateAdminAccess(currentUser);
+
+  if (authToken && currentUser?.role === "admin") {
+    loadAdminDashboard(false);
+  }
 }
 
 function initializeNavigation() {
@@ -384,6 +492,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("login-form").addEventListener("submit", loginCustomer);
   $("logout-button").addEventListener("click", logoutCustomer);
   $("orders-button").addEventListener("click", () => loadOrderHistory(true));
+  $("admin-dashboard-link").addEventListener("click", () => loadAdminDashboard(false));
+  $("admin-refresh-button").addEventListener("click", () => loadAdminDashboard(true));
   $("place-order-button").addEventListener("click", placeOrder);
   $("product-search").addEventListener("input", displayProducts);
   $("product-sort").addEventListener("change", displayProducts);

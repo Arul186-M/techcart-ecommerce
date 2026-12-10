@@ -2,3 +2,25 @@ node_modules/
 .env
 *.pem
 .DS_Store
+
+# Local backups
+*.before-*
+*.admin-backup-*
+*.bak
+*.backup*
+
+# Local database snapshots
+database/techcart-before-*.sql
+
+# Local testing configuration
+frontend/nginx.test.conf
+
+# AWS deployment configuration - review separately before publishing
+/backend-task-def.json
+/frontend-task-def.json
+/ec2-trust-policy.json
+/ecs-ssm-policy.json
+/ecs-trust-policy.json
+
+# Accidental AWS CLI output file
+/iam get-instance-profile \\
