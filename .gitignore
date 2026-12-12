@@ -24,3 +24,33 @@ frontend/nginx.test.conf
 
 # Accidental AWS CLI output file
 /iam get-instance-profile \\
+
+# Elastic Beanstalk local deployment files
+/beanstalk-app-policy.json
+/beanstalk-ec2-trust.json
+/beanstalk-options.json
+/beanstalk-trust-policy.json
+/techcart-beanstalk.zip
+
+# AWS infrastructure test and deployment files
+/cloudtrail-bucket-policy.json
+/techcart-launch-template.json
+/techcart-launch-template-v2.json
+/techcart-user-data.sh
+
+# KMS and S3 encryption test artifacts
+/kms-test-ciphertext.b64
+/kms-test-ciphertext.bin
+/kms-test.txt
+/s3-kms-downloaded.txt
+/s3-kms-test.txt
+/techcart-kms-ciphertext.b64
+/techcart-kms-ciphertext.bin
+/techcart-kms-test.txt
+
+# Python generated files
+__pycache__/
+*.pyc
+
+# Lambda deployment package (generated ZIP)
+lambda/order_processor/lambda_function.zip

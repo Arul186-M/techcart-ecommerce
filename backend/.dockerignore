@@ -2,3 +2,10 @@ node_modules
 .env
 npm-debug.log
 .git
+*.env
+*.env.*
+*.log
+*.backup
+*.before-*
+.DS_Store
+coverage

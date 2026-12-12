@@ -1,11 +1,18 @@
 const fs = require("fs");
+const path = require("path");
 const express = require("express");
 const cors = require("cors");
 const mysql = require("mysql2");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const { SQSClient, SendMessageCommand } = require("@aws-sdk/client-sqs");
 
 require("dotenv").config();
+
+const sqs = new SQSClient({
+    region: process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || "ap-south-1"
+});
+
 
 const app = express();
 
@@ -21,7 +28,7 @@ const db = mysql.createPool({
 
     ssl: process.env.DB_SSL === "true"
         ? {
-            ca: fs.readFileSync("/app/certs/global-bundle.pem")
+            ca: fs.readFileSync(path.join(__dirname, "certs", "global-bundle.pem"))
         }
         : undefined,
 
@@ -291,6 +298,41 @@ app.post("/api/orders", authenticateToken, async (req, res) => {
         }
 
         await connection.commit();
+
+        // Send an order event to SQS after the database transaction succeeds.
+        // Queue failures must not turn a successful purchase into a failed response.
+        try {
+            if (!process.env.SQS_ORDER_QUEUE_URL) {
+                throw new Error("SQS_ORDER_QUEUE_URL is not configured");
+            }
+
+            const orderEvent = {
+                event_type: "ORDER_PLACED",
+                event_version: 1,
+                occurred_at: new Date().toISOString(),
+                order: {
+                    order_id: orderId,
+                    user_id: req.user.id,
+                    customer_email: req.user.email,
+                    total_amount: totalAmount,
+                    currency: "INR",
+                    items: orderItems
+                }
+            };
+
+            await sqs.send(new SendMessageCommand({
+                QueueUrl: process.env.SQS_ORDER_QUEUE_URL,
+                MessageBody: JSON.stringify(orderEvent)
+            }));
+
+            console.log(`Order ${orderId} sent to SQS successfully.`);
+        } catch (sqsError) {
+            console.error(
+                `SQS notification failed for order ${orderId}:`,
+                sqsError.message
+            );
+        }
+
 
         res.status(201).json({
             message: "Order placed successfully",
